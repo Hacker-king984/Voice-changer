@@ -1,0 +1,132 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hacker Voice Studio</title><style>
+body {
+  background: black;
+  color: #00ff88;
+  font-family: Arial;
+  text-align: center;
+}
+
+h1 {
+  text-shadow: 0 0 10px #00ff88;
+}
+
+.container {
+  max-width: 600px;
+  margin: auto;
+  padding: 20px;
+  border: 1px solid #00ff88;
+  box-shadow: 0 0 20px #00ff88;
+  border-radius: 10px;
+}
+
+.slider {
+  width: 100%;
+}
+
+button {
+  background: #00ff88;
+  border: none;
+  padding: 10px;
+  margin: 5px;
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+input {
+  margin: 10px;
+}
+</style></head>
+<body><h1>◥ HACKER VOICE STUDIO ◤</h1><div class="container"><input type="file" id="audioUpload" accept="audio/*"><br> <button onclick="startRecording()">Start Recording</button> <button onclick="stopRecording()">Stop Recording</button> <button onclick="playAudio()">Play</button> <button onclick="downloadAudio()">Download</button>
+
+<h3>Voice Controls</h3><div id="controls"></div></div><script>
+let audioContext = new (window.AudioContext || window.webkitAudioContext)();
+let source;
+let recordedChunks = [];
+let mediaRecorder;
+let audioBuffer;
+
+const effects = [
+"Old Man","Young Kid","Robot","Deep Voice","Echo","Cave","Loud","Layer x2","Layer x3","Fast","Slow","Alien","Monster","Whisper","Radio","Phone","Bass Boost","Treble Boost","Reverse","Distortion"
+];
+
+const controlsDiv = document.getElementById("controls");
+
+// Create sliders
+let sliders = {};
+effects.forEach(effect => {
+  let div = document.createElement("div");
+  div.innerHTML = `${effect}: <input type="range" min="0" max="1" step="0.1" value="0" class="slider" id="${effect}">`;
+  controlsDiv.appendChild(div);
+  sliders[effect] = document.getElementById(effect);
+});
+
+// Upload audio
+
+document.getElementById("audioUpload").addEventListener("change", function(e) {
+  let file = e.target.files[0];
+  let reader = new FileReader();
+  reader.onload = function() {
+    audioContext.decodeAudioData(reader.result, buffer => {
+      audioBuffer = buffer;
+    });
+  };
+  reader.readAsArrayBuffer(file);
+});
+
+// Recording
+async function startRecording() {
+  let stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  mediaRecorder = new MediaRecorder(stream);
+  mediaRecorder.ondataavailable = e => recordedChunks.push(e.data);
+  mediaRecorder.start();
+}
+
+function stopRecording() {
+  mediaRecorder.stop();
+  mediaRecorder.onstop = () => {
+    let blob = new Blob(recordedChunks);
+    let reader = new FileReader();
+    reader.onload = function() {
+      audioContext.decodeAudioData(reader.result, buffer => {
+        audioBuffer = buffer;
+      });
+    };
+    reader.readAsArrayBuffer(blob);
+  };
+}
+
+// Play with effects
+function playAudio() {
+  if (!audioBuffer) return alert("Upload or record first");
+
+  source = audioContext.createBufferSource();
+  source.buffer = audioBuffer;
+
+  let gainNode = audioContext.createGain();
+  let delay = audioContext.createDelay();
+  let distortion = audioContext.createWaveShaper();
+
+  gainNode.gain.value = 1 + sliders["Loud"].value * 2;
+  delay.delayTime.value = sliders["Echo"].value * 0.5;
+
+  source.connect(gainNode);
+  gainNode.connect(delay);
+  delay.connect(distortion);
+  distortion.connect(audioContext.destination);
+
+  source.playbackRate.value = 1 + sliders["Fast"].value - sliders["Slow"].value;
+
+  source.start();
+}
+
+// Download
+function downloadAudio() {
+  alert("Download feature basic version me limited hai (advanced version me full export milega)");
+}
+
+</script></body>
+                                                        </html>
